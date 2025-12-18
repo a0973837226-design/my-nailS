@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="format-detection" content="telephone=no">
+    <title>Nail Art Booking</title>
+    <style>
+        :root {
+            --primary: #C6A68E;    /* 主色：焦糖棕 */
+            --bg: #F9F6F2;         /* 背景：奶油色 */
+            --card: #FFFFFF;
+            --text: #5D534A;       /* 文字：深焦糖 */
+            --secondary: #8E8276;
+            --radius: 18px;
+        }
+
+        /* 全域樣式與防藍字 */
+        body {
+            font-family: -apple-system, "Noto Sans TC", sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px 20px 140px 20px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 鎖定顏色，防止藍字 */
+        * { 
+            color: var(--text); 
+            -webkit-tap-highlight-color: transparent; 
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            margin: 20px 0 30px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin: 25px 0 12px;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: var(--primary);
+            margin-right: 8px;
+            border-radius: 4px;
+        }
+
+        /* 網格區塊 (凝膠項目) */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .grid-item {
+            background: var(--card);
+            border: 2px solid transparent;
+            border-radius: var(--radius);
+            padding: 15px 10px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            transition: 0.2s;
+        }
+
+        .grid-item.active {
+            border-color: var(--primary);
+            background-color: #F0E6DB;
+        }
+
+        .item-name { font-size: 0.9rem; display: block; margin-bottom: 4px; font-weight: 500; }
+        .item-price { font-size: 0.8rem; color: var(--secondary); display: block; }
+
+        /* 列表區塊 (加購項目) */
+        .list-container {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--bg);
+        }
+
+        .list-item:last-child { border-bottom: none; }
+
+        .counter {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .btn-c {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid var(--primary);
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 300;
+        }
+
+        /* 備註與底部 */
+        .notice {
+            background: #FFFBF0;
+            border: 1px dashed var(--primary);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 25px 0;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+
+        .footer {
+            position: fixed;
+            bottom: 25px; left: 20px; right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 20px;
+            border-radius: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 10px 25px rgba(93, 83, 74, 0.15);
+            z-index: 100;
+        }
+
+        .total-price { font-size: 1.4rem; font-weight: bold; color: var(--primary) !important; }
+
+        .copy-btn {
+            background: var(--primary);
+            color: #fff !important;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        /* 後台 */
+        #admin {
+            display: none;
+            position: fixed;
+            top: 5%; left: 5%; width: 90%; height: 85%;
+            background: #fff; z-index: 200; border-radius: 20px;
+            padding: 20px; box-sizing: border-box; box-shadow: 0 0 50px rgba(0,0,0,0.3);
+        }
+
+        textarea { width: 100%; height: 75%; border: 1px solid #ddd; padding: 10px; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+<h1 id="shop-title">Creamy Nail Studio</h1>
+
+<div class="section-title">手部凝膠項目</div>
+<div id="hand-list" class="grid"></div>
+
+<div class="section-title">足部凝膠項目</div>
+<div id="foot-list" class="grid"></div>
+
+<div class="section-title">加購項目</div>
+<div id="addon-list" class="list-container"></div>
+
+<div class="section-title">卸甲續作</div>
+<div id="removal-list" class="grid"></div>
+
+<div class="notice">
+    <b>🧺 溫馨提醒</b><br>
+    空間有限，禁止攜伴、寵物及孩童。
+</div>
+
+<div class="footer">
+    <div>
+        <div style="font-size: 0.7rem; color: var(--secondary);">估價總計</div>
+        <div class="total-price">$<span id="total-val" style="color: inherit;">0</span></div>
+    </div>
+    <button class="copy-btn" onclick="copyOrder()">一鍵複製預約</button>
+</div>
+
+<div id="admin">
+    <h3>數據管理 (JSON)</h3>
+    <textarea id="json-input"></textarea>
+    <button onclick="saveData()" style="width:100%; margin-top:10px; padding:12px; background:var(--primary); color:#fff; border:none; border-radius:10px;">儲存並重新整理</button>
+    <button onclick="toggleAdmin()" style="width:100%; margin-top:5px; padding:10px; background:#eee; border:none; border-radius:10px;">關閉</button>
+</div>
+
+<script>
+    // 原始數據
+    const defaultData = {
+        hand: [
+            { id: 1, name: "手部 純基礎保養", price: 250 },
+            { id: 2, name: "手部 單色", price: 500 },
+            { id: 3, name: "手部 貓眼/鏡面/璀璨", price: 600 },
+            { id: 4, name: "手部 法式/漸層", price: 750 }
+        ],
+        foot: [
+            { id: 5, name: "足部 純基礎保養", price: 300 },
+            { id: 6, name: "足部 純深層保養", price: 600 },
+            { id: 7, name: "足部 單色", price: 600 },
+            { id: 8, name: "足部 貓眼/鏡面/璀璨", price: 700 },
+            { id: 9, name: "足部 法式/漸層", price: 850 }
+        ],
+        addons: [
+            { id: 10, name: "跳色", price: 50 },
+            { id: 11, name: "貓眼", price: 50 },
+            { id: 12, name: "貼紙", price: 25 },
+            { id: 13, name: "簡易圖案", price: 50 },
+            { id: 14, name: "排鑽", price: 50 },
+            { id: 15, name: "彩繪", price: 100 },
+            { id: 16, name: "暈染", price: 100 },
+            { id: 17, name: "卡通", price: 150 },
+            { id: 18, name: "立體", price: 250 },
+            { id: 19, name: "深層", price: 300 }
+        ],
+        removal: [
+            { id: 20, name: "本店純卸甲", price: 250 },
+            { id: 21, name: "本店續甲續做", price: 200 },
+            { id: 22, name: "他店純卸甲", price: 350 },
+            { id: 23, name: "他店續甲續做", price: 300 }
+        ]
+    };
+
+    let shopData = JSON.parse(localStorage.getItem('nail_db')) || defaultData;
+    let selected = { main: null, removal: null, addons: {} };
+
+    function render() {
+        // 渲染主項
+        const renderGrid = (data, containerId, type) => {
+            document.getElementById(containerId).innerHTML = data.map(i => `
+                <div class="grid-item ${selected.main === i.id || selected.removal === i.id ? 'active' : ''}" 
+                     onclick="selectSingle('${type}', ${i.id})">
+                    <span class="item-name">${i.name}</span>
+                    <span class="item-price">$${i.price}</span>
+                </div>
+            `).join('');
+        };
+
+        renderGrid(shopData.hand, 'hand-list', 'main');
+        renderGrid(shopData.foot, 'foot-list', 'main');
+        renderGrid(shopData.removal, 'removal-list', 'removal');
+
+        // 渲染加購
+        document.getElementById('addon-list').innerHTML = shopData.addons.map(i => `
+            <div class="list-item">
+                <div>
+                    <div style="font-weight:500;">${i.name}</div>
+                    <div style="font-size:0.8rem; color:var(--secondary);">$${i.price}</div>
+                </div>
+                <div class="counter">
+                    <div class="btn-c" onclick="updateAddon(${i.id}, -1)">-</div>
+                    <span style="min-width:15px; text-align:center;">${selected.addons[i.id] || 0}</span>
+                    <div class="btn-c" onclick="updateAddon(${i.id}, 1)">+</div>
+                </div>
+            </div>
+        `).join('');
+
+        calc();
+    }
+
+    function selectSingle(type, id) {
+        selected[type] = (selected[type] === id) ? null : id;
+        render();
+    }
+
+    function updateAddon(id, val) {
+        let count = (selected.addons[id] || 0) + val;
+        selected.addons[id] = count < 0 ? 0 : count;
+        render();
+    }
+
+    function calc() {
+        let total = 0;
+        const allMain = [...shopData.hand, ...shopData.foot, ...shopData.removal];
+        const m = allMain.find(i => i.id === selected.main);
+        const r = allMain.find(i => i.id === selected.removal);
+        if(m) total += m.price;
+        if(r) total += r.price;
+        
+        shopData.addons.forEach(i => {
+            total += (selected.addons[i.id] || 0) * i.price;
+        });
+        document.getElementById('total-val').innerText = total;
+    }
+
+    function copyOrder() {
+        const allItems = [...shopData.hand, ...shopData.foot, ...shopData.removal];
+        const m = allItems.find(i => i.id === selected.main);
+        const r = allItems.find(i => i.id === selected.removal);
+        
+        let text = "✨ 預約估價單 ✨\n";
+        if(m) text += `項目：${m.name} ($${m.price})\n`;
+        if(r) text += `卸甲：${r.name} ($${r.price})\n`;
+        
+        let ads = "";
+        shopData.addons.forEach(i => {
+            if(selected.addons[i.id] > 0) ads += ` + ${i.name} x${selected.addons[i.id]}\n`;
+        });
+        if(ads) text += `加購：\n${ads}`;
+        
+        text += `------------------\n`;
+        text += `💰 總計：$${document.getElementById('total-val').innerText}\n`;
+        text += `🧺 提醒：空間有限，禁止攜伴。`;
+
+        navigator.clipboard.writeText(text).then(() => alert("訂單已複製到剪貼簿！"));
+    }
+
+    // 後台邏輯
+    let clicks = 0;
+    document.getElementById('shop-title').onclick = () => {
+        clicks++;
+        if(clicks === 5) { toggleAdmin(); clicks = 0; }
+    };
+
+    function toggleAdmin() {
+        const a = document.getElementById('admin');
+        a.style.display = a.style.display === 'block' ? 'none' : 'block';
+        document.getElementById('json-input').value = JSON.stringify(shopData, null, 2);
+    }
+
+    function saveData() {
+        try {
+            shopData = JSON.parse(document.getElementById('json-input').value);
+            localStorage.setItem('nail_db', JSON.stringify(shopData));
+            render(); toggleAdmin(); alert("已成功更新數據！");
+        } catch(e) { alert("格式有誤，請檢查 JSON 內容。"); }
+    }
+
+    render();
+</script>
+</body>
+</html>
